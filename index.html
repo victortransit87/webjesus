@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rehaco S.L. | Ingeniería de Confianza</title>
+    
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: '#00335e',
+                        safety: '#ef6222',
+                        grid: '#e5ebf0',
+                    },
+                    fontFamily: {
+                        condensed: ['Oswald', 'sans-serif'],
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Space Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@700&display=swap');
+
+        body {
+            background-color: #f4f6f8;
+            color: #00335e;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .blueprint-bg {
+            background-color: #ffffff;
+            background-image: 
+                linear-gradient(rgba(229, 235, 240, 0.8) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(229, 235, 240, 0.8) 1px, transparent 1px),
+                linear-gradient(rgba(229, 235, 240, 0.5) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(229, 235, 240, 0.5) 1px, transparent 1px);
+            background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+            background-position: -1px -1px, -1px -1px, -1px -1px, -1px -1px;
+        }
+
+        .structural-border { border: 1px solid #c8d4df; }
+        .structural-border-b { border-bottom: 1px solid #c8d4df; }
+        .structural-border-t { border-top: 1px solid #c8d4df; }
+        @media (min-width: 768px) {
+            .md\:structural-border-r { border-right: 1px solid #c8d4df; }
+            .md\:structural-border-l { border-left: 1px solid #c8d4df; }
+        }
+
+        .slide-up {
+            opacity: 0;
+            transform: translateY(20px);
+            animation: slideUpAnim 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        
+        .fade-in-piece {
+            opacity: 0;
+            animation: fadeIn 0.8s ease-out forwards;
+        }
+
+        @keyframes slideUpAnim {
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeIn {
+            to { opacity: 1; }
+        }
+
+        .hover-btn:hover {
+            background-color: #d8551a;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(239, 98, 34, 0.3);
+        }
+
+        .render-img {
+            filter: contrast(1.1) saturate(0.8) brightness(1.05);
+            mix-blend-mode: multiply;
+        }
+
+        .modal-overlay {
+            background-color: rgba(0, 51, 94, 0.9);
+            backdrop-filter: blur(5px);
+        }
+
+        /* Mobile Menu Animation */
+        .mobile-menu-enter {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .mobile-menu-enter-active {
+            max-height: 300px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-0 md:p-8">
+    <div id="root" class="w-full max-w-7xl"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- COMPONENTES AUXILIARES ---
+        const Counter = ({ end, duration, suffix = "" }) => {
+            const [count, setCount] = useState(0);
+            useEffect(() => {
+                let startTimestamp = null;
+                const step = (timestamp) => {
+                    if (!startTimestamp) startTimestamp = timestamp;
+                    const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                    const easeProgress = 1 - Math.pow(1 - progress, 4);
+                    setCount(Math.floor(easeProgress * end));
+                    if (progress < 1) window.requestAnimationFrame(step);
+                };
+                window.requestAnimationFrame(step);
+            }, [end, duration]);
+            return <span>{count}{suffix}</span>;
+        };
+
+        // --- MODAL DE PRESUPUESTO ---
+        const QuoteModal = ({ isOpen, onClose }) => {
+            if (!isOpen) return null;
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay fade-in-piece overflow-y-auto">
+                    <div className="bg-white blueprint-bg structural-border shadow-2xl w-full max-w-2xl relative slide-up my-auto">
+                        <button onClick={onClose} className="absolute top-4 right-4 text-navy hover:text-safety transition-colors z-10 bg-white/80 rounded-full p-1">
+                            <i data-lucide="x" className="w-8 h-8"></i>
+                        </button>
+                        <div className="p-6 md:p-10">
+                            <h2 className="font-condensed font-bold text-3xl md:text-4xl text-navy mb-2 uppercase pr-8">Solicitud de Presupuesto</h2>
+                            <p className="font-sans text-sm md:text-base text-navy/70 mb-6">Completa los datos técnicos de tu proyecto y nuestro equipo de ingenieros te contactará en 24h.</p>
+                            
+                            <form action="https://formsubmit.co/info@rehaco.es" method="POST" className="space-y-4 md:space-y-6">
+                                <input type="hidden" name="_subject" value="Nueva Solicitud de Presupuesto - REHACO" />
+                                <input type="hidden" name="_captcha" value="false" />
+                                <input type="hidden" name="_template" value="table" />
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                                    <div className="space-y-1 md:space-y-2">
+                                        <label className="font-condensed font-bold text-navy uppercase text-xs md:text-sm tracking-widest">Nombre Completo</label>
+                                        <input type="text" name="nombre" required className="w-full structural-border p-3 bg-white/50 focus:outline-none focus:border-safety font-sans text-base" />
+                                    </div>
+                                    <div className="space-y-1 md:space-y-2">
+                                        <label className="font-condensed font-bold text-navy uppercase text-xs md:text-sm tracking-widest">Teléfono</label>
+                                        <input type="tel" name="telefono" required className="w-full structural-border p-3 bg-white/50 focus:outline-none focus:border-safety font-sans text-base" />
+                                    </div>
+                                </div>
+                                <div className="space-y-1 md:space-y-2">
+                                    <label className="font-condensed font-bold text-navy uppercase text-xs md:text-sm tracking-widest">Email</label>
+                                    <input type="email" name="email" required className="w-full structural-border p-3 bg-white/50 focus:outline-none focus:border-safety font-sans text-base" />
+                                </div>
+                                <div className="space-y-1 md:space-y-2">
+                                    <label className="font-condensed font-bold text-navy uppercase text-xs md:text-sm tracking-widest">Descripción del Proyecto</label>
+                                    <textarea name="mensaje" rows="3" required className="w-full structural-border p-3 bg-white/50 focus:outline-none focus:border-safety font-sans resize-none text-base" placeholder="Ubicación, metros cuadrados, tipo de reforma..."></textarea>
+                                </div>
+                                <button type="submit" className="w-full bg-safety text-white font-condensed font-bold text-lg md:text-xl py-4 hover-btn transition-all mt-4 uppercase">
+                                    Enviar Solicitud
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- PÁGINAS ---
+
+        // 1. HOME
+        const Home = ({ openModal }) => (
+            <div className="flex-grow flex flex-col fade-in-piece">
+                <main className="flex-grow flex flex-col md:flex-row relative z-10">
+                    <div className="w-full md:w-5/12 md:structural-border-r structural-border-b md:structural-border-b-0 relative bg-white/50 flex items-center justify-center p-6 md:p-8 order-2 md:order-1">
+                        <img 
+                            src="./building.png" 
+                            alt="Edificio en construcción" 
+                            className="w-full h-auto object-cover render-img fade-in-piece shadow-xl"
+                            style={{animationDelay: '0.2s', maxHeight: '500px'}}
+                        />
+                    </div>
+                    <div className="w-full md:w-7/12 flex flex-col justify-center px-6 py-12 md:px-10 md:py-16 bg-white/80 order-1 md:order-2">
+                        <h1 className="font-condensed font-bold text-4xl sm:text-5xl md:text-7xl xl:text-[80px] leading-[1.1] md:leading-[1.05] text-navy uppercase tracking-tight mb-4 md:mb-6 slide-up" style={{animationDelay: '0.3s'}}>
+                            Reformas técnicas<br className="hidden sm:block"/> y construcción de<br className="hidden sm:block"/> alta precisión.
+                        </h1>
+                        <p className="font-sans text-lg md:text-2xl text-navy/80 font-medium mb-8 md:mb-10 max-w-xl slide-up" style={{animationDelay: '0.4s'}}>
+                            Solidez, transparencia y control en cada fase de obra.
+                        </p>
+                        <div className="slide-up" style={{animationDelay: '0.5s'}}>
+                            <button onClick={openModal} className="w-full md:w-auto text-center bg-safety text-white font-condensed font-medium text-lg md:text-xl px-8 py-4 hover-btn transition-all shadow-lg">
+                                PRESUPUESTO SIN COMPROMISO
+                            </button>
+                        </div>
+                    </div>
+                </main>
+                <div className="w-full grid grid-cols-1 md:grid-cols-12 structural-border-t bg-white z-10 relative">
+                    <div className="md:col-span-5 h-32 sm:h-48 md:h-auto md:structural-border-r structural-border-b md:structural-border-b-0 relative overflow-hidden fade-in-piece" style={{animationDelay: '0.6s'}}>
+                        <img 
+                            src="https://images.unsplash.com/photo-1589939705384-5185137a7f0f?q=80&w=1000&auto=format&fit=crop" 
+                            alt="Hormigón armado" 
+                            className="w-full h-full object-cover filter grayscale contrast-125"
+                        />
+                        <div className="absolute bottom-0 w-full h-2 md:h-3 bg-navy"></div>
+                    </div>
+                    <div className="md:col-span-7 flex flex-col sm:flex-row">
+                        {[
+                            { label: "PROYECTOS COMPLETADOS:", end: 345, suffix: "" },
+                            { label: "AÑOS DE EXPERIENCIA:", end: 18, suffix: "" },
+                            { label: "CLIENTES SATISFECHOS:", end: 98, suffix: "%" }
+                        ].map((metric, idx) => (
+                            <div key={idx} className={`flex-1 flex flex-row sm:flex-col justify-between sm:justify-center items-center py-6 px-6 sm:py-8 sm:px-4 ${idx !== 2 ? 'structural-border-b sm:structural-border-b-0 sm:structural-border-r' : ''} slide-up relative`} style={{animationDelay: `${0.7 + idx*0.1}s`}}>
+                                <h4 className="font-condensed text-xs sm:text-sm tracking-[0.1em] text-navy font-bold text-left sm:text-center sm:mb-4 sm:h-10 flex items-center justify-start sm:justify-center w-full uppercase">
+                                    <span className="sm:hidden">{metric.label}</span>
+                                    <span className="hidden sm:inline">{metric.label.split(' ').map((word, i) => <React.Fragment key={i}>{word}<br/></React.Fragment>)}</span>
+                                </h4>
+                                <div className="font-mono text-4xl sm:text-5xl md:text-6xl text-navy font-bold tracking-tighter">
+                                    <Counter end={metric.end} duration={2500} suffix={metric.suffix} />
+                                </div>
+                                <div className="hidden sm:block absolute bottom-0 w-full h-2 md:h-3 bg-navy"></div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+
+        // 2. SERVICIOS
+        const Servicios = () => (
+            <div className="flex-grow flex flex-col px-6 py-10 md:px-10 md:py-16 bg-white/80 fade-in-piece z-10 relative">
+                <div className="slide-up">
+                    <h2 className="font-condensed font-bold text-4xl md:text-5xl text-navy uppercase mb-3 md:mb-4">Nuestros Servicios</h2>
+                    <p className="font-sans text-lg md:text-xl text-navy/70 max-w-3xl mb-8 md:mb-12">Ejecutamos obras con rigor técnico y estricto cumplimiento normativo.</p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+                    {[
+                        { title: "Reformas Integrales", desc: "Planificación y ejecución de renovaciones completas para viviendas. Gestión total de oficios e instalaciones estructurales.", icon: "home" },
+                        { title: "Obras Comerciales", desc: "Adecuación técnica de locales, oficinas y naves. Cumplimiento de normativas de seguridad, accesibilidad y eficiencia.", icon: "building-2" },
+                        { title: "Rehabilitación", desc: "Refuerzos estructurales, reparación de fachadas e impermeabilizaciones. Garantizamos la longevidad de su edificación.", icon: "hard-hat" }
+                    ].map((srv, idx) => (
+                        <div key={idx} className="structural-border p-6 md:p-8 bg-white slide-up hover:border-safety transition-colors group" style={{animationDelay: `${0.2 + idx*0.1}s`}}>
+                            <i data-lucide={srv.icon} className="w-10 h-10 md:w-12 md:h-12 text-safety mb-4 md:mb-6 group-hover:scale-110 transition-transform"></i>
+                            <h3 className="font-condensed font-bold text-xl md:text-2xl text-navy uppercase mb-3 md:mb-4">{srv.title}</h3>
+                            <p className="font-sans text-base md:text-lg text-navy/80 leading-relaxed">{srv.desc}</p>
+                            <div className="w-8 h-1 bg-navy mt-4 md:mt-6 group-hover:bg-safety transition-colors"></div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+
+        // 3. PROYECTOS
+        const Proyectos = () => (
+            <div className="flex-grow flex flex-col px-6 py-10 md:px-10 md:py-16 bg-white/80 fade-in-piece z-10 relative">
+                <div className="slide-up flex flex-col md:flex-row justify-between md:items-end mb-8 md:mb-12">
+                    <div className="mb-4 md:mb-0">
+                        <h2 className="font-condensed font-bold text-4xl md:text-5xl text-navy uppercase mb-3 md:mb-4">Proyectos Ejecutados</h2>
+                        <p className="font-sans text-lg md:text-xl text-navy/70 max-w-2xl">Resultados que demuestran nuestra capacidad de ejecución y precisión.</p>
+                    </div>
+                    <div className="font-mono text-safety font-bold text-lg md:text-xl">
+                        [ 345 ] OBRAS ENTREGADAS
+                    </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 md:gap-8">
+                    {[
+                        { img: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?q=80&w=1000&auto=format&fit=crop", title: "Residencial Almagro", tag: "REFORMA INTEGRAL" },
+                        { img: "https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=1000&auto=format&fit=crop", title: "Oficinas Tech HUB", tag: "OBRA COMERCIAL" },
+                        { img: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=1000", title: "Nave Logística", tag: "ESTRUCTURA" },
+                        { img: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1000&auto=format&fit=crop", title: "Villa Contemporánea", tag: "LLAVE EN MANO" }
+                    ].map((proj, idx) => (
+                        <div key={idx} className="structural-border relative overflow-hidden group slide-up aspect-[4/3] sm:aspect-[16/9]" style={{animationDelay: `${0.2 + idx*0.1}s`}}>
+                            <img src={proj.img} alt={proj.title} className="w-full h-full object-cover filter grayscale contrast-125 md:group-hover:grayscale-0 transition-all duration-700" />
+                            {/* Siempre visible en móvil, translate on hover en desktop */}
+                            <div className="absolute bottom-0 left-0 w-full bg-navy/90 p-4 md:p-6 transform translate-y-0 md:translate-y-full md:group-hover:translate-y-0 transition-transform duration-500 backdrop-blur-sm border-t border-safety">
+                                <span className="font-mono text-safety text-[10px] md:text-xs font-bold tracking-widest uppercase mb-1 md:mb-2 block">{proj.tag}</span>
+                                <h3 className="font-condensed font-bold text-xl md:text-2xl text-white uppercase">{proj.title}</h3>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+
+        // 4. CONTACTO
+        const Contacto = ({ openModal }) => (
+            <div className="flex-grow flex flex-col md:flex-row bg-white/80 fade-in-piece z-10 relative">
+                <div className="w-full md:w-1/2 p-6 py-10 md:p-16 flex flex-col justify-center order-2 md:order-1">
+                    <div className="slide-up">
+                        <span className="font-mono text-safety text-xs md:text-sm font-bold tracking-widest uppercase mb-3 md:mb-4 block">OFICINA TÉCNICA</span>
+                        <h2 className="font-condensed font-bold text-4xl md:text-5xl text-navy uppercase mb-6 md:mb-8">Hablemos de su proyecto</h2>
+                        
+                        <div className="space-y-6 md:space-y-8 mb-8 md:mb-12">
+                            <div className="flex items-start gap-4">
+                                <i data-lucide="map-pin" className="w-6 h-6 text-safety mt-0.5 md:mt-1 shrink-0"></i>
+                                <div>
+                                    <h4 className="font-condensed font-bold text-lg md:text-xl text-navy uppercase mb-1">Dirección</h4>
+                                    <p className="font-sans text-base text-navy/70">Av. de la Construcción 42, Planta 3<br/>28000, Madrid</p>
+                                </div>
+                            </div>
+                            <div className="flex items-start gap-4">
+                                <i data-lucide="phone" className="w-6 h-6 text-safety mt-0.5 md:mt-1 shrink-0"></i>
+                                <div>
+                                    <h4 className="font-condensed font-bold text-lg md:text-xl text-navy uppercase mb-1">Línea Directa</h4>
+                                    <a href="tel:606334818" className="font-sans text-base text-navy/70 hover:text-safety transition-colors">+34 606 33 48 18</a>
+                                </div>
+                            </div>
+                            <div className="flex items-start gap-4">
+                                <i data-lucide="mail" className="w-6 h-6 text-safety mt-0.5 md:mt-1 shrink-0"></i>
+                                <div>
+                                    <h4 className="font-condensed font-bold text-lg md:text-xl text-navy uppercase mb-1">Email</h4>
+                                    <a href="mailto:presupuestos@rehaco.es" className="font-sans text-base text-navy/70 hover:text-safety transition-colors">presupuestos@rehaco.es</a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onClick={openModal} className="w-full md:w-auto justify-center bg-safety text-white font-condensed font-bold text-lg md:text-xl px-8 py-4 hover-btn transition-all shadow-lg uppercase inline-flex items-center gap-3">
+                            <i data-lucide="calculator" className="w-5 h-5"></i>
+                            Solicitar Presupuesto Online
+                        </button>
+                    </div>
+                </div>
+                <div className="w-full md:w-1/2 md:structural-border-l structural-border-b md:structural-border-b-0 relative min-h-[250px] md:min-h-[400px] order-1 md:order-2">
+                    <div className="absolute inset-0 blueprint-bg opacity-50"></div>
+                    <div className="absolute inset-0 bg-navy/5 mix-blend-multiply"></div>
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <div className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-safety flex items-center justify-center shadow-xl animate-bounce">
+                            <div className="w-3 h-3 md:w-4 md:h-4 bg-white rounded-full"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+
+
+        // --- APP PRINCIPAL ---
+        const App = () => {
+            const [currentPage, setCurrentPage] = useState('home');
+            const [isModalOpen, setIsModalOpen] = useState(false);
+            const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+            useEffect(() => {
+                lucide.createIcons();
+            });
+
+            // Re-inicializar iconos si cambia la página o el menú
+            useEffect(() => {
+                lucide.createIcons();
+            }, [currentPage, isMobileMenuOpen, isModalOpen]);
+
+            const navigateTo = (page) => {
+                setCurrentPage(page);
+                setIsMobileMenuOpen(false);
+            };
+
+            const renderPage = () => {
+                switch(currentPage) {
+                    case 'servicios': return <Servicios />;
+                    case 'proyectos': return <Proyectos />;
+                    case 'contacto': return <Contacto openModal={() => setIsModalOpen(true)} />;
+                    default: return <Home openModal={() => setIsModalOpen(true)} />;
+                }
+            };
+
+            return (
+                <div className="w-full bg-white blueprint-bg md:structural-border shadow-none md:shadow-2xl relative overflow-x-hidden flex flex-col mx-auto fade-in-piece" style={{minHeight: '100vh', md: {minHeight: '85vh'}}}>
+                    
+                    {/* NAVBAR */}
+                    <nav className="w-full flex flex-col px-6 md:px-8 py-4 md:py-5 structural-border-b bg-white/95 backdrop-blur-md z-40 sticky top-0">
+                        <div className="flex justify-between items-center w-full">
+                            <button onClick={() => navigateTo('home')} className="flex items-center gap-2 md:gap-3 slide-up focus:outline-none">
+                                <img src="../logo.JPG" alt="Rehaco" className="h-8 md:h-10 w-auto mix-blend-multiply" onError={(e) => e.target.style.display='none'} />
+                                <span className="font-condensed font-bold text-xl md:text-2xl tracking-wide text-navy mt-1">REHACO S.L.</span>
+                            </button>
+                            
+                            {/* Desktop Menu */}
+                            <div className="hidden md:flex items-center gap-8 font-condensed font-medium text-lg tracking-wide text-navy slide-up">
+                                <button onClick={() => navigateTo('home')} className={`hover:text-safety transition-colors uppercase ${currentPage === 'home' ? 'text-safety border-b-2 border-safety' : ''}`}>INICIO</button>
+                                <button onClick={() => navigateTo('servicios')} className={`hover:text-safety transition-colors uppercase ${currentPage === 'servicios' ? 'text-safety border-b-2 border-safety' : ''}`}>SERVICIOS</button>
+                                <button onClick={() => navigateTo('proyectos')} className={`hover:text-safety transition-colors uppercase ${currentPage === 'proyectos' ? 'text-safety border-b-2 border-safety' : ''}`}>PROYECTOS</button>
+                                <button onClick={() => navigateTo('contacto')} className={`hover:text-safety transition-colors uppercase ${currentPage === 'contacto' ? 'text-safety border-b-2 border-safety' : ''}`}>CONTACTO</button>
+                            </div>
+
+                            <div className="hidden md:block slide-up">
+                                <button onClick={() => setIsModalOpen(true)} className="bg-safety text-white font-condensed font-medium text-lg px-6 py-2.5 hover-btn transition-all">
+                                    SOLICITA UN PRESUPUESTO
+                                </button>
+                            </div>
+
+                            {/* Mobile Menu Toggle */}
+                            <button 
+                                className="md:hidden text-navy focus:outline-none slide-up p-2"
+                                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                            >
+                                <i data-lucide={isMobileMenuOpen ? "x" : "menu"} className="w-7 h-7"></i>
+                            </button>
+                        </div>
+
+                        {/* Mobile Menu Dropdown */}
+                        <div className={`md:hidden flex flex-col gap-4 font-condensed font-medium text-lg tracking-wide text-navy w-full transition-all duration-300 ease-in-out ${isMobileMenuOpen ? 'max-h-64 opacity-100 pt-6 pb-2' : 'max-h-0 opacity-0 overflow-hidden'}`}>
+                            <button onClick={() => navigateTo('home')} className={`text-left border-b border-grid pb-2 ${currentPage === 'home' ? 'text-safety' : ''}`}>INICIO</button>
+                            <button onClick={() => navigateTo('servicios')} className={`text-left border-b border-grid pb-2 ${currentPage === 'servicios' ? 'text-safety' : ''}`}>SERVICIOS</button>
+                            <button onClick={() => navigateTo('proyectos')} className={`text-left border-b border-grid pb-2 ${currentPage === 'proyectos' ? 'text-safety' : ''}`}>PROYECTOS</button>
+                            <button onClick={() => navigateTo('contacto')} className={`text-left border-b border-grid pb-2 ${currentPage === 'contacto' ? 'text-safety' : ''}`}>CONTACTO</button>
+                            <button onClick={() => { setIsModalOpen(true); setIsMobileMenuOpen(false); }} className="bg-safety text-white font-condensed font-medium text-lg px-6 py-3 w-full text-center mt-2 uppercase">
+                                Presupuesto Rápido
+                            </button>
+                        </div>
+                    </nav>
+
+                    {/* CONTENIDO DINÁMICO */}
+                    {renderPage()}
+
+                    {/* MODAL DE PRESUPUESTO */}
+                    <QuoteModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
+                    
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
